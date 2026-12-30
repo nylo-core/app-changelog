@@ -22,4 +22,5 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  material_ui: ^1.13.0
   vibe_check: ^1.0.1

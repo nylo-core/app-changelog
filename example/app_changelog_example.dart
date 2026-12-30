@@ -13,7 +13,7 @@
 // AppChangelog.track() remembers the last version the user has seen, so the
 // dialog opens once after each update and never on a new install.
 import 'package:app_changelog/app_changelog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
