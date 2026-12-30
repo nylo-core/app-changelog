@@ -277,6 +277,10 @@ AppChangelog changelogFromReleases(Iterable<ChangelogRelease> releases) =>
 List<ChangelogRelease> releasesOf(AppChangelog changelog) =>
     changelog._releases;
 
+/// The tracker started by [AppChangelog.track], or `null` before it has been
+/// called. Not exported.
+ChangelogTracker? get currentTracker => AppChangelog._tracker;
+
 /// Forgets the tracker started by [AppChangelog.track], for tests. Not
 /// exported.
 void resetTracking() => AppChangelog._tracker = null;

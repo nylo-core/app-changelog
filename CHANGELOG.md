@@ -1,3 +1,11 @@
+## 1.3.0
+
+- New `package:app_changelog/whats_new.dart` library. Extend `WhatsNew` to say what people see, and wrap the first screen in `WhatsNewScope` to show each release's notes once after an update.
+- `appInstalled` and `appUpdated` run once after an install or an update, even if the notes have to wait for a later launch.
+- `canShow`, `present`, `loadChangelog`, `read` and `write` can be overridden, and `showIfUpdated`, `showAll` and `start` can be called directly.
+- On Android, people who had the app before it tracked versions are recognised from its install and update dates. `WhatsNew` only: `AppChangelog.track()` hasn't changed.
+- Needs `package_info_plus` 8.3.0 or later.
+
 ## 1.2.0
 
 - `dart run app_changelog version` prints the newest version in `CHANGELOG.md`, ready for `flutter build --build-name`. Pass `--platform ios` for one platform or `--platform ios,android` for `platform=version` lines. Without `--platform`, it reads the project's platform folders.

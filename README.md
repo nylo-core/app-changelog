@@ -41,6 +41,7 @@ print(release?.notes);
 
 - [Installation](#installation)
 - [Quick start](#quick-start)
+- [What's New in your app](#whats-new-in-your-app)
 - [Tracking updates](#tracking-updates)
 - [Markdown format](#markdown-format)
 - [Querying a changelog](#querying-a-changelog)
@@ -120,7 +121,8 @@ Future<void> showWhatsNew(BuildContext context) async {
 }
 ```
 
-**4. Show them once per version.** Call `AppChangelog.track()` before
+**4. Show them once per version.** The shortest way is
+[What's New](#whats-new-in-your-app). To do it by hand, call `AppChangelog.track()` before
 `runApp`, then show the notes when the user has updated:
 
 ```dart
@@ -140,7 +142,135 @@ if (AppChangelog.didUpdate) {
 
 See [Tracking updates](#tracking-updates) for the details.
 
+## What's New in your app
+
+`whats_new.dart` does the version tracking for you: it shows each release's
+notes once after an update, and can run code after an install or an update.
+
+**1. Say what people see**, in a file such as `lib/whats_new.dart`:
+
+```dart
+import 'package:app_changelog/whats_new.dart';
+import 'package:flutter/material.dart';
+
+class AppWhatsNew extends WhatsNew {
+  /// The first launch after installing. Optional.
+  @override
+  void appInstalled(AppVersion version) {}
+
+  /// The first launch after updating. Optional. `from` is null if unknown.
+  @override
+  void appUpdated(AppVersion? from, AppVersion to) {}
+
+  @override
+  Widget whatsNew(BuildContext context, List<PlatformRelease> releases) {
+    return AlertDialog(
+      title: const Text("What's new"),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final note in releases.notes)
+              ListTile(leading: const Icon(Icons.check), title: Text(note)),
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Continue'),
+        ),
+      ],
+    );
+  }
+}
+```
+
+**2. Wrap your first screen:**
+
+```dart
+home: WhatsNewScope(
+  AppWhatsNew(),
+  child: const HomePage(),
+),
+```
+
+`CHANGELOG.md` has to be [listed as an asset](#quick-start). You don't need to
+call `AppChangelog.track()`, though if your app already does, that tracking is
+used.
+
+- **Someone who skips versions** sees every release they missed, newest first.
+  `releases.notes` joins them without repeating lines.
+- **A new install** sees no notes.
+- **The hooks run once.** If one throws, it runs again on the next launch, so
+  it should be safe to repeat.
+- **Errors never stop the app.** They go to `FlutterError.reportError`, where
+  your error tracking picks them up.
+
+### Choosing when the notes appear
+
+Return `false` from `canShow` to keep the notes for a later launch:
+
+```dart
+@override
+bool canShow(BuildContext context) => user.hasFinishedSignUp;
+```
+
+If your app shows several things at launch, leave out `WhatsNewScope` and call
+`showIfUpdated` at the right point. It returns whether the notes were opened:
+
+```dart
+if (await AppWhatsNew().showIfUpdated(context)) return;
+```
+
+The hooks run just before the notes would show. To run them before the first
+screen instead, call `await AppWhatsNew().start()` before `runApp`, after
+`WidgetsFlutterBinding.ensureInitialized()`.
+
+### A bottom sheet or a full page
+
+The notes open in a dialog. Override `present` to change that:
+
+```dart
+@override
+Future<void> present(BuildContext context, Widget child) {
+  return showModalBottomSheet<void>(
+    context: context,
+    builder: (_) => child,
+  );
+}
+```
+
+### Trying it out
+
+`WhatsNewScope(AppWhatsNew(), preview: true, child: ...)` shows the newest
+release every time. It's ignored in release builds. For a "What's new" row in
+settings, `AppWhatsNew().showAll(context)` shows every release up to the
+installed version.
+
+In widget tests, call `WhatsNew.reset()` to start a new launch.
+
+### People who already have your app
+
+The first version with `WhatsNew` has nothing stored for them. On Android they
+are recognised from the dates the system keeps. On iOS and other platforms
+they look like new installs, and see notes from the next update on. To
+include them sooner, use something your app already stores:
+
+```dart
+@override
+Future<bool> isExistingInstall() async => user.hasFinishedSignUp;
+```
+
+### Your own changelog or storage
+
+Override `loadChangelog` to read the notes from somewhere else, and `read` and
+`write` together to replace `shared_preferences`.
+
 ## Tracking updates
+
+This is the tracking behind [What's New](#whats-new-in-your-app). Use it
+directly to build your own.
 
 `AppChangelog.track()` remembers the last version whose notes the user has
 seen, so your app can tell a new install from an update. Call it once, before
@@ -514,8 +644,9 @@ Future<void> main() async {
 
 ## API overview
 
-Everything is available from `package:app_changelog/app_changelog.dart`, in
-Flutter apps and in scripts run with `dart run`.
+Everything except `WhatsNew` is available from
+`package:app_changelog/app_changelog.dart`, in Flutter apps and in scripts run
+with `dart run`.
 
 **Static helpers.** `path` defaults to `CHANGELOG.md`.
 
@@ -537,6 +668,24 @@ Flutter apps and in scripts run with `dart run`.
 | `AppChangelog.previousVersion`                           | The last version marked as seen before this launch, or `null`.              |
 | `AppChangelog.markVersionSeen()`                         | Stores the installed version as seen.                                       |
 | `AppChangelog.unseenReleases({path})`                    | Releases since the last version marked as seen, newest first.               |
+
+**What's New.** Import `package:app_changelog/whats_new.dart`. Flutter only.
+
+| API                                         | Description                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| `WhatsNewScope(whatsNew, child:, preview:)` | Shows the notes over `child` after an update.                           |
+| `WhatsNew.whatsNew(context, releases)`      | Builds the notes. The only member you have to write.                    |
+| `WhatsNew.appInstalled(version)`            | Runs once after an install.                                             |
+| `WhatsNew.appUpdated(from, to)`             | Runs once after an update.                                              |
+| `WhatsNew.canShow(context)`                 | Return `false` to keep the notes for a later launch.                    |
+| `WhatsNew.present(context, child)`          | How the notes open. A dialog by default.                                |
+| `WhatsNew.isExistingInstall()`              | Whether someone had the app before it tracked versions.                 |
+| `WhatsNew.loadChangelog()`, `read`, `write` | Where the changelog and the stored versions live.                       |
+| `WhatsNew.showIfUpdated(context)`           | Opens unseen notes, and returns whether there were any.                 |
+| `WhatsNew.showAll(context)`                 | Shows every release up to the installed version.                        |
+| `WhatsNew.showPreview(context)`             | Shows the newest release, stored or not.                                |
+| `WhatsNew.start()`                          | Runs the hooks now, for use before `runApp`.                            |
+| `releases.notes`                            | The notes of several releases, without repeats.                         |
 
 **Command line.** Run from your project with `dart run`. See
 [CI/CD integration](#cicd-integration).
@@ -627,8 +776,9 @@ Query methods throw an `ArgumentError` for an invalid platform identifier, and
   pure Dart project (a server or a standalone CLI) can't add it. Scripts
   inside a Flutter project, and the `dart run app_changelog` commands, still
   work.
-- **No UI.** The package returns notes but doesn't display them. See
-  [Quick start](#quick-start) for a dialog you can adapt.
+- **You write the design.** The package decides when the notes open, and you
+  build what's inside them. See
+  [What's New in your app](#whats-new-in-your-app) for one you can adapt.
 
 ## License
 

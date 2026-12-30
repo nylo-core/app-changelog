@@ -24,3 +24,15 @@ Future<String?> readStoredValue(String key) async =>
 Future<void> writeStoredValue(String key, String value) async {
   await (await SharedPreferences.getInstance()).setString(key, value);
 }
+
+/// Whether the platform recorded an update since the app was installed.
+///
+/// Only Android keeps both dates. Elsewhere they are guessed from file dates,
+/// which could make a new install look like an update, so this is `false`.
+Future<bool> wasUpdatedSinceInstall() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+  final PackageInfo info = await PackageInfo.fromPlatform();
+  final DateTime? installed = info.installTime;
+  final DateTime? updated = info.updateTime;
+  return installed != null && updated != null && updated.isAfter(installed);
+}
