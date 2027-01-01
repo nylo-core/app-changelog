@@ -1,3 +1,8 @@
+## 1.3.1
+
+- Updated the license year to 2027
+- The example now imports Material from `material_ui`
+
 ## 1.3.0
 
 - New `package:app_changelog/whats_new.dart` library. Extend `WhatsNew` to say what people see, and wrap the first screen in `WhatsNewScope` to show each release's notes once after an update.
